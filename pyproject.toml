@@ -12,7 +12,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-git = ["GitPython>=3.1.59"]
+git = ["GitPython>=3.2.1"]
 celery_results = ["django-celery-results>=2.6.0"]
 
 [tool.commitizen]
