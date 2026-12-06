@@ -11,6 +11,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: "!startsWith(github.event.head_commit.message, 'bump:')"
+    # The release gate reads PRs and checks with the workflow token; pushes use the release bot
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      statuses: read
 
     steps:
       - name: Generate GitHub App token
@@ -32,6 +38,44 @@ jobs:
 
       - name: Debug - list tags
         run: git tag --sort=-v:refname
+
+      # Release gate (staging-deploy-refactor.md, item 9): no release unless the commit came
+      # from a merged PR whose checks all passed. GitHub can't require checks on this plan, so
+      # a red PR can still be merged; this stops it reaching a tag and production.
+      - name: Release gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          # Any API error stops the release rather than passing the gate
+          set -euo pipefail
+          if git log -1 --format=%s "${SHA}" | grep -q '^bump:'; then
+            echo "HEAD is a bump commit: nothing new to release"
+            exit 0
+          fi
+          pr=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/pulls" \
+            --jq '[.[] | select(.merged_at != null)] | first // empty | "\(.number) \(.head.sha)"')
+          if [ -z "${pr}" ]; then
+            echo "::error::${SHA} didn't come from a merged PR, so its checks never ran. No release."
+            exit 1
+          fi
+          read -r number head <<< "${pr}"
+          # Latest run of each check (a re-run that passed replaces the failed attempt);
+          # skipped and neutral are fine, anything else that isn't success blocks the release
+          failed=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/commits/${head}/check-runs?per_page=100" \
+              --jq '.check_runs[] | [.name, .id, .status, (.conclusion // "")] | @tsv' |
+            sort -t "$(printf '\t')" -k1,1 -k2,2n |
+            awk -F '\t' '{ latest[$1] = $0 } END { for (name in latest) print latest[name] }' |
+            awk -F '\t' '$1 != "Dependabot" && ($3 != "completed" || ($4 != "success" && $4 != "skipped" && $4 != "neutral")) {
+              printf "%s (%s)\n", $1, ($4 != "" ? $4 : $3) }')
+          statuses=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${head}/status" \
+            --jq '.statuses[] | select(.state != "success") | "\(.context) (\(.state))"')
+          if [ -n "${failed}${statuses}" ]; then
+            echo "::error::PR #${number} was merged with checks that didn't pass. No release until a PR fixes them:"
+            printf '%s\n' "${failed}" "${statuses}" | sed '/^$/d'
+            exit 1
+          fi
+          echo "PR #${number}: all checks on ${head} passed"
 
       - name: Set up Python
         uses: actions/setup-python@v7
