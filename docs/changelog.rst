@@ -1,6 +1,23 @@
 CHANGELOG
 ###############
 
+v1.8.3 (2026-12-06)
+===================
+
+
+- build: require GitPython 3.2.1 for the git extra (GHSA-83vg-56qc-22m7) (#49)
+- GitPython <= 3.2.0 validates a submodule's .git path only after cloning
+into it (RCE). Raise the git extra's floor so apps installing
+django-diagnostic[git] get the fix, and relock.
+- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+- test: generate the test SECRET_KEY per run instead of hard-coding it (#48)
+- Snyk Code flags the hard-coded key in tests/settings.py (CWE-547, low).
+Nothing in the tests depends on its value, so a fresh secrets.token_urlsafe
+key per run clears the finding without a suppression.
+- 
+Claude-Session: https://claude.ai/code/session_016QkCyji4vsNQE8ZCV4YwPB
+- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+
 v1.8.2 (2026-10-13)
 ===================
 
