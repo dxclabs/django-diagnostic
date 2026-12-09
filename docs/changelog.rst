@@ -1,6 +1,21 @@
 CHANGELOG
 ###############
 
+v1.8.4 (2026-12-09)
+===================
+
+
+- build: general package updates (December 2026) (#51)
+- Claude-Session: https://claude.ai/code/session_014WHsF7CV4dNrxKpd6UusZc
+- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+- ci: CI on every PR, latest-release-tag check and a release gate (#50)
+- - lint, ruff and tests run on every PR, not only those targeting master.
+- release-tag.yaml fails a PR whose branch doesn't contain the latest
+  release tag.
+- bump.yaml: no release unless the commit came from a merged PR whose
+  checks all passed.
+- Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+
 v1.8.3 (2026-12-06)
 ===================
 

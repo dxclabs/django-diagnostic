@@ -1,6 +1,6 @@
 # from django.utils.module_loading import autodiscover_modules
 
-__version__ = "1.8.3"
+__version__ = "1.8.4"
 
 # __all__ = [
 #     "autodiscover",
